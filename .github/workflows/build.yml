@@ -125,6 +125,32 @@ jobs:
           exit 1
         fi
 
+    - name: Apply patches
+      run: |
+        cd openwrt
+        [ -d "$GITHUB_WORKSPACE/patches" ] || { echo "no patches"; exit 0; }
+        find "$GITHUB_WORKSPACE/patches" -type d -name 'patches-*' | while read -r src; do
+          rel="${src#$GITHUB_WORKSPACE/patches/}"
+          dest="target/linux/$rel"
+          [ -d "$(dirname "$dest")" ] || { echo "skip $rel"; continue; }
+          mkdir -p "$dest"
+          for f in "$src"/*.patch; do
+            [ -f "$f" ] || continue
+            grep -q '^--- a/' "$f" && grep -q '^+++ b/' "$f" || { echo "::error::bad patch format: $f"; exit 1; }
+            cp -f "$f" "$dest/"
+            echo "  + $rel/$(basename "$f")"
+          done
+        done
+        if [ -d "$GITHUB_WORKSPACE/files" ]; then
+          (cd "$GITHUB_WORKSPACE/files" && find . -type f) | while read -r f; do
+            d="target/linux/${f#./}"
+            [ -d "$(dirname "$d")" ] || continue
+            mkdir -p "$(dirname "$d")" && cp -f "$GITHUB_WORKSPACE/files/${f#./}" "$d"
+            echo "  > ${f#./}"
+          done
+        fi
+
+
     - name: Apply custom modifications
       run: |
         cd openwrt
