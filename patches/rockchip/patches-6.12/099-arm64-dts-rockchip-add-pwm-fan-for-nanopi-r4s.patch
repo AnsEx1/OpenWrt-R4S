@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AnsEx1 <ansex@users.noreply.github.com>
+Date: Sat, 22 Nov 2026 17:58:00 +0800
+Subject: [PATCH] arm64: dts: rockchip: add pwm-fan node for NanoPi R4S
+
+The NanoPi R4S exposes a dedicated 5V fan connector driven by pwm1
+(PWM channel 1 of the RK3399 PWM controller). Upstream
+rk3399-nanopi-r4s.dts carries no pwm-fan node at all, so no
+/sys/class/hwmon/*/pwm1 attribute exists and userspace fan control
+daemons such as fancontrol fail with:
+
+  "no writable hwmon PWM output was found"
+
+Add the pwm-fan node so the PWM output is exposed through hwmon.
+FriendlyElec's reference cooling-levels for this board are used:
+0 (off), 18, 102, 170, 255 (full speed).
+
+No cooling-maps are wired into cpu_thermal here on purpose. Binding
+the fan to the thermal zone would make the kernel pwm-fan driver
+rewrite pwm1 on every trip point, fighting with any userspace daemon
+that drives the same attribute. Keeping the node unbound leaves full
+control to userspace; a site that prefers kernel-driven thermal
+control can add the cooling-maps on top.
+
+Signed-off-by: AnsEx1 <ansex@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/rockchip/rk3399-nanopi-r4s.dts | 7 +++++++
+ 1 file changed, 7 insertions(+)
+index fe5b526..150a252 100644
+--- a/arch/arm64/boot/dts/rockchip/rk3399-nanopi-r4s.dts
++++ b/arch/arm64/boot/dts/rockchip/rk3399-nanopi-r4s.dts
+@@ -62,6 +62,13 @@
+ 		regulator-always-on;
+ 		regulator-boot-on;
+ 	};
++
++	fan: pwm-fan {
++		compatible = "pwm-fan";
++		cooling-levels = <0 18 102 170 255>;
++		fan-supply = <&vdd_5v>;
++		pwms = <&pwm1 0 50000 0>;
++	};
+ };
+ 
+ &emmc_phy {
+-- 
+2.43.0

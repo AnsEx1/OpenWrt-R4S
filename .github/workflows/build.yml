@@ -23,7 +23,7 @@ on:
         default: false
 
 env:
-  REPO_URL: https://github.com/AnsEx1/immortalwrt
+  REPO_URL: https://github.com/immortalwrt/immortalwrt
   REPO_BRANCH: ${{ github.event.inputs.branch || 'openwrt-25.12' }}
   CONFIG_FILE: .config
   DIY_P1_SH: diy-part1.sh
@@ -148,7 +148,7 @@ jobs:
         path: |
           openwrt/dl
           ${{ env.CCACHE_DIR }}
-        key: ${{ runner.os }}-${{ env.REPO_BRANCH }}-${{ hashFiles('diy-part1.sh', 'diy-part2.sh') }}-${{ hashFiles('.config', '.config.24.10') }}
+        key: ${{ runner.os }}-${{ env.REPO_BRANCH }}-${{ hashFiles('diy-part1.sh', 'diy-part2.sh', 'patches/**', 'files/**') }}-${{ hashFiles('.config', '.config.24.10') }}
         restore-keys: |
           ${{ runner.os }}-${{ env.REPO_BRANCH }}-
 
