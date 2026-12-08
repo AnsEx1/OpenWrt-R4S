@@ -66,7 +66,7 @@ jobs:
           device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool \
           libc6-dev-i386 libelf-dev libfuse-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev \
           libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev libssl-dev libtool \
-          ninja-build p7zip p7zip-full patch pkgconf python2.7 python3 python3-pyelftools python3-setuptools \
+          ninja-build p7zip p7zip-full patch pkgconf python3 python3-pyelftools python3-setuptools \
           rsync scons squashfs-tools subversion swig texinfo uglifyjs unzip wget xmlto xxd zlib1g-dev
         sudo -E apt-get -qq autoremove --purge
         sudo -E apt-get -qq clean
@@ -128,28 +128,45 @@ jobs:
     - name: Apply patches
       run: |
         cd openwrt
-        [ -d "$GITHUB_WORKSPACE/patches" ] || { echo "no patches"; exit 0; }
-        find "$GITHUB_WORKSPACE/patches" -type d -name 'patches-*' | while read -r src; do
-          rel="${src#$GITHUB_WORKSPACE/patches/}"
-          dest="target/linux/$rel"
-          [ -d "$(dirname "$dest")" ] || { echo "skip $rel"; continue; }
-          mkdir -p "$dest"
-          for f in "$src"/*.patch; do
-            [ -f "$f" ] || continue
-            grep -q '^--- a/' "$f" && grep -q '^+++ b/' "$f" || { echo "::error::bad patch format: $f"; exit 1; }
-            cp -f "$f" "$dest/"
-            echo "  + $rel/$(basename "$f")"
-          done
-        done
-        if [ -d "$GITHUB_WORKSPACE/files" ]; then
-          (cd "$GITHUB_WORKSPACE/files" && find . -type f) | while read -r f; do
-            d="target/linux/${f#./}"
-            [ -d "$(dirname "$d")" ] || continue
-            mkdir -p "$(dirname "$d")" && cp -f "$GITHUB_WORKSPACE/files/${f#./}" "$d"
-            echo "  > ${f#./}"
-          done
+        if [ -d "$GITHUB_WORKSPACE/patches" ]; then
+          FAILED=0
+          find "$GITHUB_WORKSPACE/patches" -type d -name 'patches-*' > /tmp/_pdirs.txt
+          while read -r src; do
+            rel="${src#$GITHUB_WORKSPACE/patches/}"
+            dest="target/linux/$rel"
+            if [ ! -d "$(dirname "$dest")" ]; then
+              echo "skip $rel"
+              continue
+            fi
+            mkdir -p "$dest"
+            for f in "$src"/*.patch; do
+              [ -f "$f" ] || continue
+              if ! grep -q '^--- a/' "$f" || ! grep -q '^+++ b/' "$f" || ! grep -q '^@@ ' "$f"; then
+                echo "::error::bad patch format: $f"
+                FAILED=1
+                continue
+              fi
+              cp -f "$f" "$dest/"
+              echo "  + $rel/$(basename "$f")"
+            done
+          done < /tmp/_pdirs.txt
+          rm -f /tmp/_pdirs.txt
+          if [ "$FAILED" = "1" ]; then
+            exit 1
+          fi
         fi
 
+        if [ -d "$GITHUB_WORKSPACE/files" ]; then
+          (cd "$GITHUB_WORKSPACE/files" && find . -type f) > /tmp/_pfiles.txt
+          while read -r f; do
+            d="target/linux/${f#./}"
+            [ -d "$(dirname "$d")" ] || continue
+            mkdir -p "$(dirname "$d")"
+            cp -f "$GITHUB_WORKSPACE/files/${f#./}" "$d"
+            echo "  > ${f#./}"
+          done < /tmp/_pfiles.txt
+          rm -f /tmp/_pfiles.txt
+        fi
 
     - name: Apply custom modifications
       run: |
