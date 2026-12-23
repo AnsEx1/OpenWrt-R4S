@@ -3,7 +3,7 @@
 基于 GitHub Actions 自动编译 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) 固件，为 FriendlyElec NanoPi R4S 定制。
 
 - 源码分支：`openwrt-25.12` / `openwrt-24.10`
-- 预装 OpenClash、MosDNS、EasyTier、UA3F、fancontrol 等
+- 预装 OpenClash、MosDNS、EasyTier、Bandix Plus、UA3F、fancontrol 等
 - 使用方式：Actions → `OpenWrt Build` → Run workflow，完成后在 Releases 下载固件
 
 ## 致谢
