@@ -18,7 +18,6 @@
 - [JiaY-shi/fancontrol](https://github.com/JiaY-shi/fancontrol) — 风扇控制
 - [softprops/action-gh-release](https://github.com/softprops/action-gh-release) — Release 发布
 - [Mattraks/delete-workflow-runs](https://github.com/Mattraks/delete-workflow-runs) — 清理历史运行
-- [dev-drprasad/delete-older-releases](https://github.com/dev-drprasad/delete-older-releases) — 清理旧发布
 
 ## License
 
